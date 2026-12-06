@@ -780,9 +780,9 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 		    conv_error ();					      \
 		} while (0)
 #ifdef COMPILE_WSCANF
-	      STRING_ARG (str, char, 100);
+	      STRING_ARG (str, char, (width > 0 ? width : 1));
 #else
-	      STRING_ARG (str, char, (width > 1024 ? 1024 : width));
+	      STRING_ARG (str, char, (width > 0 ? width : 1));
 #endif
 
 	      c = inchar ();
@@ -853,8 +853,7 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 			{
 			  /* Enlarge the buffer.  */
 			  size_t newsize
-			    = strsize
-			      + (strsize >= width ? width - 1 : strsize);
+			    = strsize + (strsize >= width ? width : strsize);
 
 			  str = (char *) realloc (*strptr, newsize);
 			  if (str == NULL)
@@ -892,6 +891,11 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 
 	      if (!(flags & SUPPRESS))
 		{
+		  /* If the buffer isn't completely filled, pad it with NULs.  */
+		  if (flags & MALLOC)
+		    while (width-- > 0)
+		      *str++ = '\0';
+
 		  if ((flags & MALLOC) && str - *strptr != strsize)
 		    {
 		      char *cp = (char *) realloc (*strptr, str - *strptr);
@@ -909,7 +913,7 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 	  if (width == -1)
 	    width = 1;
 
-	  STRING_ARG (wstr, wchar_t, (width > 1024 ? 1024 : width));
+	  STRING_ARG (wstr, wchar_t, (width > 0 ? width : 1));
 
 	  c = inchar ();
 	  if (__glibc_unlikely (c == EOF))
@@ -925,7 +929,7 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 		      && wstr == (wchar_t *) *strptr + strsize)
 		    {
 		      size_t newsize
-			= strsize + (strsize > width ? width - 1 : strsize);
+			= strsize + (strsize >= width ? width : strsize);
 		      /* Enlarge the buffer.  */
 		      wstr = (wchar_t *) realloc (*strptr,
 						  newsize * sizeof (wchar_t));
@@ -980,7 +984,7 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 		    && wstr == (wchar_t *) *strptr + strsize)
 		  {
 		    size_t newsize
-		      = strsize + (strsize > width ? width - 1 : strsize);
+		      = strsize + (strsize >= width ? width : strsize);
 		    /* Enlarge the buffer.  */
 		    wstr = (wchar_t *) realloc (*strptr,
 						newsize * sizeof (wchar_t));
@@ -1045,6 +1049,11 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 
 	  if (!(flags & SUPPRESS))
 	    {
+	      /* If the buffer isn't completely filled, pad it with NULs.  */
+	      if (flags & MALLOC)
+		while (width-- > 0)
+		  *wstr++ = L'\0';
+
 	      if ((flags & MALLOC) && wstr - (wchar_t *) *strptr != strsize)
 		{
 		  wchar_t *cp = (wchar_t *) realloc (*strptr,
@@ -1195,17 +1204,19 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 		{
 #ifdef COMPILE_WSCANF
 		  /* We have to emit the code to get into the initial
-		     state.  */
+		     state.  __wcrtomb also stores the terminating null
+		     byte, which is included in N.  */
 		  char buf[MB_LEN_MAX];
 		  size_t n = __wcrtomb (buf, L'\0', &state);
-		  if (n > 0 && (flags & MALLOC)
-		      && str + n >= *strptr + strsize)
+		  if (__glibc_unlikely (n == (size_t) -1))
+		    encode_error ();
+		  if ((flags & MALLOC) && str - *strptr + n > strsize)
 		    {
 		      /* Enlarge the buffer.  */
 		      size_t strleng = str - *strptr;
 		      char *newstr;
 
-		      newstr = (char *) realloc (*strptr, strleng + n + 1);
+		      newstr = (char *) realloc (*strptr, strleng + n);
 		      if (newstr == NULL)
 			{
 			  if (flags & POSIX_MALLOC)
@@ -1225,13 +1236,14 @@ __vfscanf_internal (FILE *s, const char *format, va_list argptr,
 			{
 			  *strptr = newstr;
 			  str = newstr + strleng;
-			  strsize = strleng + n + 1;
+			  strsize = strleng + n;
 			}
 		    }
 
 		  str = __mempcpy (str, buf, n);
-#endif
+#else
 		  *str++ = '\0';
+#endif
 
 		  if ((flags & MALLOC) && str - *strptr != strsize)
 		    {
@@ -3068,17 +3080,19 @@ digits_extended_fail:
 		{
 #ifdef COMPILE_WSCANF
 		  /* We have to emit the code to get into the initial
-		     state.  */
+		     state.  __wcrtomb also stores the terminating null
+		     byte, which is included in N.  */
 		  char buf[MB_LEN_MAX];
 		  size_t n = __wcrtomb (buf, L'\0', &state);
-		  if (n > 0 && (flags & MALLOC)
-		      && str + n >= *strptr + strsize)
+		  if (__glibc_unlikely (n == (size_t) -1))
+		    encode_error ();
+		  if ((flags & MALLOC) && str - *strptr + n > strsize)
 		    {
 		      /* Enlarge the buffer.  */
 		      size_t strleng = str - *strptr;
 		      char *newstr;
 
-		      newstr = (char *) realloc (*strptr, strleng + n + 1);
+		      newstr = (char *) realloc (*strptr, strleng + n);
 		      if (newstr == NULL)
 			{
 			  if (flags & POSIX_MALLOC)
@@ -3098,13 +3112,14 @@ digits_extended_fail:
 			{
 			  *strptr = newstr;
 			  str = newstr + strleng;
-			  strsize = strleng + n + 1;
+			  strsize = strleng + n;
 			}
 		    }
 
 		  str = __mempcpy (str, buf, n);
-#endif
+#else
 		  *str++ = '\0';
+#endif
 
 		  if ((flags & MALLOC) && str - *strptr != strsize)
 		    {
