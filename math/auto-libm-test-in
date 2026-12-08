@@ -236,6 +236,19 @@ acosh 0x1.00b3140f6b582p+0
 acosh 0x1.00b31560e5422p+0
 acosh 0x1.00b3156dfbb59p+0
 acosh 0x1.00b319a514ad9p+0
+acosh 0x1.004292b93a05ep+0
+acosh 0x1.0042d6fc11ef6p+0
+acosh 0x1.00a7deb3381abp+0
+acosh 0x1.00a7ff291046ap+0
+acosh 0x1.00a800422847ap+0
+acosh 0x1.00a8178044ea8p+0
+acosh 0x1.00a83624f0d22p+0
+acosh 0x1.00a851f655836p+0
+acosh 0x1.00a86ce6bcfb9p+0
+acosh 0x1.00a888136de79p+0
+acosh 0x1.00a8abbf7ef1ap+0
+acosh 0x1.1p+1
+acosh 0x1.3bf8009648dcp+16
 acosh max
 
 add 0 0
@@ -5773,6 +5786,12 @@ erfc 0x1.a8f7bfbd15495p+4
 # the next value generates larger error bounds on x86_64 (binary64)
 erfc 0x1.3ffcbf39febb4p+0
 
+erfc 0x1.9d9af563b360dp+4
+erfc 0x1.9d9af563b360ep+4
+erfc 0x1.9da0115479bf1p+4
+erfc 0x1.9da8686f7a64cp+4
+erfc 0x1.9db1bb14cd932p+4
+
 exp 0
 exp -0
 exp 1
@@ -6482,6 +6501,8 @@ fma 0x1.000002p-126 0x1.000002p-26 0x1p103
 fma 0x1.000002p-126 -0x1.000002p-26 0x1p103
 fma 0x1.000002p-126 0x1.000002p-26 -0x1p103
 fma 0x1.000002p-126 -0x1.000002p-26 -0x1p103
+
+fma 0x1.000008p+0 0x1.000008p+0 0x1p+11
 
 fma 0x1.7fp+13 0x1.0000000000001p+0 0x1.ffep-48
 fma 0x1.fffp+0 0x1.0000000000001p+0 -0x1.fffp+0
